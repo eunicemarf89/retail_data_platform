@@ -1,0 +1,18 @@
+# SIMPLEST dbt setup for a beginner.
+# Copy this file to your HOME dbt folder and rename it profiles.yml:
+#   Windows:      C:\Users\<you>\.dbt\profiles.yml
+#   macOS/Linux:  ~/.dbt/profiles.yml
+# Then replace the values below with YOUR warehouse details (the same as in .env).
+# That folder is outside your project, so Git never sees your password.
+retail_dw:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 5432
+      user: postgres
+      password: YOUR_WAREHOUSE_PASSWORD
+      dbname: retail_dw
+      schema: analytics
+      threads: 2
