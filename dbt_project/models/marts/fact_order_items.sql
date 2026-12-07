@@ -30,5 +30,7 @@ join orders o                     on o.order_id = i.order_id
 left join {{ ref('dim_customer') }} c on c.customer_id = o.customer_id
 left join {{ ref('dim_product') }}  p on p.product_id  = i.product_id
 {% if is_incremental() %}
-where greatest(i.updated_at, o.updated_at) >= (select max(source_updated_at) from {{ this }})
+-- coalesce: if the table exists but is EMPTY, max() is NULL and nothing would ever load
+where greatest(i.updated_at, o.updated_at) >= coalesce(
+    (select max(source_updated_at) from {{ this }}), '1900-01-01'::timestamptz)
 {% endif %}
