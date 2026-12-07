@@ -6,8 +6,10 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from src.sqlbuilders import (TABLES, build_upsert_sql, check_identifier, max_timestamp,
-                             newest, to_datetime, to_rows)
+import numpy as np
+
+from src.sqlbuilders import (TABLES, build_page_sql, build_upsert_sql, check_identifier, max_timestamp,
+                             newest, to_datetime, to_python, to_rows)
 
 
 class TestIdentifiers(unittest.TestCase):
@@ -82,6 +84,30 @@ class TestWatermarkHelpers(unittest.TestCase):
         self.assertIsInstance(out, datetime)
         plain = datetime(2026, 1, 1, tzinfo=timezone.utc)
         self.assertIs(to_datetime(plain), plain)
+
+
+class TestKeysetPaging(unittest.TestCase):
+    def test_first_page_no_filters(self):
+        self.assertEqual(build_page_sql("shop", "orders", "order_id", False, False),
+                         "SELECT * FROM shop.orders ORDER BY order_id LIMIT :n")
+
+    def test_watermark_and_last_key(self):
+        self.assertEqual(
+            build_page_sql("shop", "orders", "order_id", True, True),
+            "SELECT * FROM shop.orders WHERE updated_at >= :wm AND order_id > :last ORDER BY order_id LIMIT :n")
+
+    def test_only_last_key(self):
+        self.assertIn("WHERE order_id > :last", build_page_sql("shop", "orders", "order_id", False, True))
+
+    def test_unsafe_names_rejected(self):
+        with self.assertRaises(ValueError):
+            build_page_sql("shop", "orders; drop", "order_id", False, False)
+
+    def test_numpy_numbers_become_python(self):
+        value = to_python(np.int64(7))
+        self.assertEqual(value, 7)
+        self.assertIs(type(value), int)
+        self.assertEqual(to_python("abc"), "abc")
 
 
 if __name__ == "__main__":
