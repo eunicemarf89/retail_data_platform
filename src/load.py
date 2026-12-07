@@ -41,7 +41,8 @@ def set_watermark(conn, table, ts):
         "updated_at = now()"), {"t": table, "ts": ts})
 
 
-def load_table(source_engine, wh_engine, table: str, chunk_size: int, force_full: bool = False) -> dict:
+def load_table(source_engine, wh_engine, table: str, chunk_size: int, force_full: bool = False,
+               retries: int = 3, wait_seconds: int = 5) -> dict:
     pk_cols, default_mode = TABLES[table]
     mode = "full" if (force_full or default_mode == "full") else "incremental"
     started = datetime.now(timezone.utc)
@@ -53,7 +54,8 @@ def load_table(source_engine, wh_engine, table: str, chunk_size: int, force_full
             conn.execute(text(f"DELETE FROM staging.{table}"))     # table name is whitelisted (TABLES)
         cur = conn.connection.cursor()
         try:
-            for chunk in extract_table(source_engine, table, pk_cols, watermark, chunk_size):
+            for chunk in extract_table(source_engine, table, pk_cols, watermark, chunk_size,
+                                       retries, wait_seconds):
                 if chunk.empty:
                     continue
                 sql = build_upsert_sql("staging", table, list(chunk.columns), pk_cols)

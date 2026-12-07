@@ -65,7 +65,8 @@ def main(argv=None) -> int:
     for table in tables:
         started = datetime.now(timezone.utc)
         try:
-            stats = load_table(source, wh, table, cfg.chunk_size, force_full=args.full)
+            stats = load_table(source, wh, table, cfg.chunk_size, force_full=args.full,
+                               retries=cfg.max_retries, wait_seconds=cfg.retry_wait_seconds)
             runlog.log_table(wh, run_id, table, stats["mode"], stats["rows_read"], stats["rows_loaded"],
                              "success", stats["started"])
             total += stats["rows_loaded"]

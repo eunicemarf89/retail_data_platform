@@ -54,7 +54,7 @@ def load_settings() -> Settings:
     return Settings(
         source=_db("SOURCE"),
         warehouse=_db("WAREHOUSE"),
-        chunk_size=int(os.environ.get("EXTRACT_CHUNK_SIZE", "5000")),
+        chunk_size=int(os.environ.get("EXTRACT_CHUNK_SIZE", "1000")),
         max_retries=int(os.environ.get("MAX_RETRIES", "3")),
         retry_wait_seconds=int(os.environ.get("RETRY_WAIT_SECONDS", "5")),
     )
